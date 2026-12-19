@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-api-deployment
+  labels:
+    app: svc-payments-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: svc-payments-api
+  template:
+    metadata:
+      labels:
+        app: svc-payments-api
+    spec:
+      containers:
+        - name: container-payments-api
+          image: douglasloc/src-api-payments:v2
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8084
+          envFrom:
+            - secretRef:
+                name: payments-key-credentials
+          env:
+            - name: AzureStorage__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: azure-storage-credentials
+                  key: connection-string
+            - name: MongoDb__ConnectionString
+              value: "mongodb://mongodb-svc:27017"
+            - name: MongoDb__Database
+              value: "fiap_payments"
+            - name: ASPNETCORE_URLS
+              value: "http://+:8084"
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Development"
+          readinessProbe:
+            tcpSocket:
+              port: 8084
+            initialDelaySeconds: 5
+            periodSeconds: 10

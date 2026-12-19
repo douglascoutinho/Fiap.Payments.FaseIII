@@ -1,0 +1,61 @@
+# Ambiente local: Azurite (emulador das filas do Azure) + MongoDB + API de pagamentos.
+# Para usar uma conta real do Azure, defina AZURE_STORAGE_CONNECTION_STRING antes de subir.
+# A chave do JWT vem de JWT_KEY (mínimo de 16 caracteres) e precisa ser a MESMA da API de usuários,
+# que é quem gera os tokens. Sem ela, usa a chave de demonstração abaixo.
+#
+# O "name" evita conflito com os composes das outras APIs (as pastas se chamam todas "src").
+# As portas do Azurite e do MongoDB no host (10003 e 27019) são diferentes das de Users (10001 e 27017)
+# e Catalog (10002 e 27018), então todas as APIs podem rodar ao mesmo tempo.
+name: fiap-payments
+
+x-azure-storage-env: &azure-storage-env
+  AzureStorage__ConnectionString: "${AZURE_STORAGE_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;QueueEndpoint=http://azurite:10001/devstoreaccount1;}"
+
+services:
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    container_name: azurite-payments
+    command: azurite-queue --queueHost 0.0.0.0 --location /data --skipApiVersionCheck
+    ports:
+      - "10003:10001"
+    volumes:
+      - azurite_data:/data
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    container_name: mongo-payments
+    ports:
+      - "27019:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - app_net
+    restart: unless-stopped
+
+  api-payments:
+    build:
+      context: .                              # raiz da solução
+      dockerfile: Fiap.Payments.Api/Dockerfile
+    container_name: container-api-payments
+    ports:
+      - "8084:8084"
+    environment:
+      <<: *azure-storage-env
+      MongoDb__ConnectionString: "mongodb://mongo:27017"
+      Jwt__Key: "${JWT_KEY:-A506DE7F-4EAC-4F2E-B8CF-0B67D8696117}"
+    depends_on:
+      - azurite
+      - mongo
+    networks:
+      - app_net
+
+volumes:
+  azurite_data:
+  mongo_data:
+
+networks:
+  app_net:
+    driver: bridge
