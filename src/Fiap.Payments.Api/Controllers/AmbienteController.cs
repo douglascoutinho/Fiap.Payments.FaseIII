@@ -21,7 +21,7 @@ namespace Fiap.Payments.Api.Controllers
     /// </summary>
     /// <returns></returns>
     /// <response code="200"></response>
-    [HttpGet("Variavel-Secret-V2")]
+    [HttpGet("Variavel-Secret")]
     [ProducesResponseType(typeof(string), 200)]
     [AllowAnonymous]
     public IActionResult Variavel()

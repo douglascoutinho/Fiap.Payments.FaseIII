@@ -298,9 +298,9 @@ O contexto de build é a **pasta `src`** (a que contém `Fiap.Payments.Api`, `Fi
 
 ```bash
 cd src
-docker build -f Fiap.Payments.Api/Dockerfile -t <seu-usuario-dockerhub>/src-api-payments:v2 .
+docker build -f Fiap.Payments.Api/Dockerfile -t <seu-usuario-dockerhub>/src-api-payments:v4 .
 docker login
-docker push <seu-usuario-dockerhub>/src-api-payments:v2
+docker push <seu-usuario-dockerhub>/src-api-payments:v4
 ```
 
 Use uma **tag nova a cada publicação** (`v2`, `v3`...). Com a mesma tag, o Kubernetes pode continuar usando a imagem antiga.
@@ -332,7 +332,7 @@ unset CS
 Em `k8s/02-deployment-payments.yaml`, troque a imagem pela que você publicou:
 
 ```yaml
-image: <seu-usuario-dockerhub>/src-api-payments:v2
+image: <seu-usuario-dockerhub>/src-api-payments:v4
 ```
 
 ### Passo 3: Aplique os manifestos
